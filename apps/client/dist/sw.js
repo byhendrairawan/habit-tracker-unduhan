@@ -2,8 +2,8 @@
 // aset ber-hash dari cache, API tidak pernah di-cache.
 // Daftar aset dan nama cache diisi saat build (vite.config.ts): semua layar bisa dibuka offline sejak kunjungan
 // pertama, dan aset versi lama dihapus saat versi baru aktif.
-const ASSETS = ["./assets/Habits-DW-vjVz0.js","./assets/Progress-CN9_rD2H.js","./assets/Settings-BlPl2IyX.js","./assets/Strength-wiGpmiiP.js","./assets/SubTabs-Y3SBNqpm.js","./assets/browser-H9eus0Zt.js","./assets/esm-B7Ci6voO.js","./assets/esm-B8srl0By.js","./assets/esm-BuT7osDS.js","./assets/esm-DeVgeD6H.js","./assets/esm-lf1f4V3G.js","./assets/esm-t-1LCwat.js","./assets/index-BRJ-sZhM.js","./assets/index-DIsrbf6Y.css","./assets/plus-jakarta-sans-latin-wght-normal-eXO_dkmS.woff2","./assets/qrcode-o8nLen_f.js","./assets/web-BTwJVVVm.js","./assets/web-BXlknVFJ.js","./assets/web-C4UAbXCb.js","./assets/web-C96X7CBB.js","./assets/web-CvKvQRR9.js","./assets/web-DiJ_XqJu.js"];
-const CACHE = 'habit-eaff5eea64';
+const ASSETS = ["./assets/Habits-P3b8iECf.js","./assets/Progress-C9sNDEJr.js","./assets/Settings-CLlrXCr1.js","./assets/Strength-CKvLOy6S.js","./assets/SubTabs-bG2bdPW_.js","./assets/browser-H9eus0Zt.js","./assets/esm-BvyUpkCK.js","./assets/esm-CC7TOZ7m.js","./assets/esm-CPWDnhO-.js","./assets/esm-Co1Q5qml.js","./assets/esm-NmvKu9Sh.js","./assets/esm-nVTHCAcf.js","./assets/index-CUzImXoH.css","./assets/index-DsR7RZTX.js","./assets/plus-jakarta-sans-latin-wght-normal-eXO_dkmS.woff2","./assets/qrcode-o8nLen_f.js","./assets/web-B6ewWS3H.js","./assets/web-Cd-1LCSB.js","./assets/web-D2CKyhE6.js","./assets/web-DVX4MjDb.js","./assets/web-Dmc9LYDg.js","./assets/web-g4TTfrDn.js"];
+const CACHE = 'habit-1a4b94f5db';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './icon.svg', './manifest.webmanifest', ...ASSETS])));
   self.skipWaiting();
