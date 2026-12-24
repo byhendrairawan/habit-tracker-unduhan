@@ -1,0 +1,3 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./web-DCtE6_wL.js","./index-CMptgNBY.js","./rolldown-runtime-DRW34idl.js","./index-D8wNVmjf.css"])))=>i.map(i=>d[i]);
+import{Lt as e,Pt as t}from"./index-CMptgNBY.js";var n=e(`Share`,{web:()=>t(()=>import(`./web-DCtE6_wL.js`).then(e=>new e.ShareWeb),__vite__mapDeps([0,1,2,3]),import.meta.url)});export{n as Share};
+//# sourceMappingURL=esm-BpZvse9X.js.map
