@@ -1,3 +1,0 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./web-CXFB9MN_.js","./index-CMptgNBY.js","./rolldown-runtime-DRW34idl.js","./index-D8wNVmjf.css"])))=>i.map(i=>d[i]);
-import{Lt as e,Pt as t}from"./index-CMptgNBY.js";var n=e(`Health`,{web:()=>t(()=>import(`./web-CXFB9MN_.js`).then(e=>new e.HealthWeb),__vite__mapDeps([0,1,2,3]),import.meta.url)});export{n as Health};
-//# sourceMappingURL=esm-WH4AdIJ4.js.map
