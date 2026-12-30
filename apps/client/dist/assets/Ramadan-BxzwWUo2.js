@@ -1,1 +1,0 @@
-export{C as RamadanDialog}from"./App-CLbvVMIk.js";

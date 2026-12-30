@@ -1,0 +1,3 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./web-DBOB_L_P.js","./App-Kwteutj9.js","./index-D9jFPuyv.js","./index-CDsNZb2L.css","./store-CeezzC7P.js"])))=>i.map(i=>d[i]);
+import{In as e}from"./App-Kwteutj9.js";import{s as t}from"./index-D9jFPuyv.js";var n=e(`Health`,{web:()=>t(()=>import(`./web-DBOB_L_P.js`).then(e=>new e.HealthWeb),__vite__mapDeps([0,1,2,3,4]),import.meta.url)});export{n as Health};
+//# sourceMappingURL=esm-BFeb8Ru9.js.map
