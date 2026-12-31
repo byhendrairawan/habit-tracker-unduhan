@@ -1,3 +1,0 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./web-COdZJcfK.js","./App-B6bMVsHH.js","./index-BZUlfg1y.js","./index-ChAaBLvE.css","./store-CwdNu_sx.js"])))=>i.map(i=>d[i]);
-import{Rn as e}from"./App-B6bMVsHH.js";import{s as t}from"./index-BZUlfg1y.js";var n;{let e=n||={};e[e.Sunday=1]=`Sunday`,e[e.Monday=2]=`Monday`,e[e.Tuesday=3]=`Tuesday`,e[e.Wednesday=4]=`Wednesday`,e[e.Thursday=5]=`Thursday`,e[e.Friday=6]=`Friday`,e[e.Saturday=7]=`Saturday`}var r=e(`LocalNotifications`,{web:()=>t(()=>import(`./web-COdZJcfK.js`).then(e=>new e.LocalNotificationsWeb),__vite__mapDeps([0,1,2,3,4]),import.meta.url)});export{r as LocalNotifications};
-//# sourceMappingURL=esm-CFo8w5YU.js.map

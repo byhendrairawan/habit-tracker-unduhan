@@ -1,7 +1,7 @@
 {
   "name": "habit-tracker",
   "private": true,
-  "version": "1.25.0",
+  "version": "1.25.1",
   "workspaces": [
     "apps/desktop"
   ]
