@@ -1,1 +1,0 @@
-export{x as SalatDialog}from"./App-Dq6b861S.js";
