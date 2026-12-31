@@ -1,0 +1,141 @@
+name: APK
+# Membangun HabitTracker.apk dari kode repo habit-tracker, menandatanganinya dengan kunci "habit" dari secret repo ini,
+# memeriksa versi dan sidik kunci, lalu (bila diminta) mengunggahnya ke rilis v<versi> yang sudah ada.
+# Langkahnya sama dengan deploy/unduhan/apk.sh di repo kode.
+#
+# Secret yang dibutuhkan (Settings > Secrets and variables > Actions):
+#   ANDROID_KEYSTORE_BASE64    isi berkas keystore "habit", dalam base64
+#   ANDROID_KEYSTORE_PASSWORD  sandi keystore (juga sandi kunci "habit")
+#
+# Pada pull request yang mengubah berkas ini, alur diuji dengan kunci sementara: tidak ada secret, tidak ada unggahan.
+on:
+  workflow_dispatch:
+    inputs:
+      versi: { description: 'Nomor versi, mis. 1.25.1 (harus sama dengan versi di kode)', required: true }
+      kode: { description: 'Cabang atau commit repo habit-tracker yang dibangun', required: false, default: main }
+      unggah: { description: 'Unggah ke rilis v<versi> yang sudah terbit', type: boolean, default: true }
+  workflow_call:
+    inputs:
+      versi: { type: string, required: true }
+      kode: { type: string, required: false, default: main }
+      unggah: { type: boolean, required: false, default: false }
+    secrets:
+      ANDROID_KEYSTORE_BASE64: { required: true }
+      ANDROID_KEYSTORE_PASSWORD: { required: true }
+  pull_request:
+    paths: ['.github/workflows/apk.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-${{ inputs.versi || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions: { contents: write }
+    env:
+      UJI: ${{ github.event_name == 'pull_request' }}
+      SIDIK: 26fef78260d23c1db19a1db22b0f3be451a91d2ec8925a458c8092abafc25e8c
+    steps:
+      - name: Ambil kode habit-tracker
+        uses: actions/checkout@v4
+        with:
+          repository: byhendrairawan/habit-tracker
+          ref: ${{ inputs.kode || 'main' }}
+          persist-credentials: false
+      - name: Tentukan versi
+        id: v
+        env: { V: '${{ inputs.versi }}' }
+        run: |
+          KODE=$(node -p "require('./apps/client/package.json').version")
+          if [ "$UJI" = true ]; then V=$KODE; fi
+          if [ "$V" != "$KODE" ]; then echo "::error::Versi $V tidak sama dengan versi kode ($KODE)"; exit 1; fi
+          IFS=. read -r a b c <<< "$V"
+          echo "name=$V" >> "$GITHUB_OUTPUT"
+          echo "code=$((a*10000+b*100+c))" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+        env: { ELECTRON_SKIP_BINARY_DOWNLOAD: 1 }
+      - name: Bangun web
+        env: { VITE_DEFAULT_SERVER: 'https://habit-tracker-sync.vercel.app' }
+        run: |
+          npm run build -w @habit/core
+          npm run build -w @habit/client
+          find apps/client/dist -name '*.map' -delete
+      - run: npx cap sync android
+        working-directory: apps/client
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
+
+      - name: Siapkan kunci
+        env:
+          KEY_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          KS="$RUNNER_TEMP/habit.keystore"
+          if [ "$UJI" = true ]; then
+            # Kunci sementara hanya untuk menguji alur; APK ini tidak pernah diunggah.
+            PASS=$(openssl rand -hex 16)
+            echo "::add-mask::$PASS"
+            keytool -genkeypair -keystore "$KS" -storetype PKCS12 -alias habit -keyalg RSA -keysize 2048 -validity 1 \
+              -dname CN=uji -storepass "$PASS" -keypass "$PASS" > /dev/null 2>&1
+          else
+            if [ -z "$KEY_B64" ] || [ -z "$KEY_PASS" ]; then
+              echo "::error::Secret ANDROID_KEYSTORE_BASE64 dan ANDROID_KEYSTORE_PASSWORD belum diisi"; exit 1
+            fi
+            printf '%s' "$KEY_B64" | tr -d ' \r\n' | base64 -d > "$KS"
+            PASS=$KEY_PASS
+          fi
+          echo "ANDROID_KEYSTORE_PATH=$KS" >> "$GITHUB_ENV"
+          { echo "ANDROID_KEYSTORE_PASSWORD<<EOF_KUNCI"; echo "$PASS"; echo "EOF_KUNCI"; } >> "$GITHUB_ENV"
+
+      - name: Bangun APK
+        working-directory: apps/client/android
+        env:
+          VERSION_NAME: ${{ steps.v.outputs.name }}
+          VERSION_CODE: ${{ steps.v.outputs.code }}
+        run: bash ./gradlew assembleDebug --console=plain
+      - name: Hapus kunci dari mesin
+        if: always()
+        run: rm -f "$RUNNER_TEMP/habit.keystore"
+      - run: node e2e/android-health.mjs
+
+      - name: Periksa APK
+        env: { V: '${{ steps.v.outputs.name }}' }
+        run: |
+          F=apps/client/android/app/build/outputs/apk/debug/app-debug.apk
+          T=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$T/apksigner" verify --print-certs "$F" > sig.txt
+          grep 'SHA-256' sig.txt
+          if [ "$UJI" != true ] && ! grep -qi "$SIDIK" sig.txt; then
+            echo "::error::APK tidak ditandatangani kunci habit yang lama ($SIDIK). HP tidak akan bisa memperbarui."; exit 1
+          fi
+          "$T/aapt2" dump badging "$F" > badge.txt; head -1 badge.txt
+          grep -qF "versionName='$V'" badge.txt
+          if unzip -l "$F" | grep '\.map$'; then echo "::error::Peta sumber ikut di APK"; exit 1; fi
+          mkdir -p out && cp "$F" out/HabitTracker.apk
+          sha256sum out/HabitTracker.apk
+
+      - uses: actions/upload-artifact@v4
+        if: env.UJI != 'true'
+        with: { name: apk, path: out/HabitTracker.apk, if-no-files-found: error }
+
+      - name: Unggah ke rilis v${{ steps.v.outputs.name }}
+        if: env.UJI != 'true' && inputs.unggah
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          V: ${{ steps.v.outputs.name }}
+        run: |
+          gh release view "v$V" > /dev/null
+          if gh release view "v$V" --json assets --jq '.assets[].name' | grep -qx HabitTracker.apk; then
+            echo "::error::Rilis v$V sudah punya HabitTracker.apk"; exit 1
+          fi
+          gh release upload "v$V" out/HabitTracker.apk
+          gh release view "v$V" --json assets --jq '.assets[].name'
