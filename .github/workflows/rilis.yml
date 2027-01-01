@@ -1,13 +1,14 @@
 name: Rilis
 # Menguji, membangun, dan menerbitkan pemasang dari cabang `paket` (dibuat deploy/unduhan/kemas.mjs di repo kode).
-# Tidak memakai secret apa pun. APK sudah ditandatangani sebelum masuk ke cabang `paket`.
+# APK dibangun dan ditandatangani di sini lewat workflow APK (apk.yml) dari kode habit-tracker, dengan kunci dari secret repo.
 on:
   workflow_dispatch:
     inputs:
       versi: { description: 'Nomor versi, mis. 1.8.0', required: true }
       catatan: { description: 'Catatan rilis', required: false }
       terbitkan: { description: 'Terbitkan rilis (matikan untuk uji saja)', type: boolean, default: false }
-      tanpa_apk: { description: 'Terbitkan Windows dan Linux saja bila APK belum ada (Android tetap di versi sebelumnya sampai APK diunggah ke rilis ini)', type: boolean, default: false }
+      tanpa_apk: { description: 'Terbitkan Windows dan Linux saja (Android tetap di versi sebelumnya sampai APK diunggah ke rilis ini)', type: boolean, default: false }
+      kode: { description: 'Cabang atau commit repo habit-tracker untuk APK', required: false, default: main }
 
 permissions:
   contents: read
@@ -70,9 +71,16 @@ jobs:
             apps/desktop/release/*.blockmap
             apps/desktop/release/latest*.yml
 
+  apk:
+    if: ${{ !inputs.tanpa_apk }}
+    uses: ./.github/workflows/apk.yml
+    permissions: { contents: write }
+    with: { versi: '${{ inputs.versi }}', kode: '${{ inputs.kode }}', unggah: false }
+    secrets: inherit
+
   terbitkan:
-    if: inputs.terbitkan
-    needs: [uji, bangun]
+    if: ${{ !cancelled() && inputs.terbitkan && needs.uji.result == 'success' && needs.bangun.result == 'success' && (inputs.tanpa_apk || needs.apk.result == 'success') }}
+    needs: [uji, bangun, apk]
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
@@ -85,11 +93,10 @@ jobs:
         env: { V: '${{ inputs.versi }}' }
         run: |
           T="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          "$T/apksigner" verify --print-certs HabitTracker.apk | tee sig.txt
+          "$T/apksigner" verify --print-certs artifacts/HabitTracker.apk | tee sig.txt
           grep -qi 26fef78260d23c1db19a1db22b0f3be451a91d2ec8925a458c8092abafc25e8c sig.txt
-          "$T/aapt2" dump badging HabitTracker.apk > badge.txt; head -1 badge.txt
+          "$T/aapt2" dump badging artifacts/HabitTracker.apk > badge.txt; head -1 badge.txt
           grep -qF "versionName='$V'" badge.txt
-          cp HabitTracker.apk artifacts/
       - name: Terbitkan setelah semua berkas terunggah
         env:
           GH_TOKEN: ${{ github.token }}
