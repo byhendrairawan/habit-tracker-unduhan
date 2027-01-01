@@ -90,7 +90,8 @@ jobs:
               echo "::error::Secret ANDROID_KEYSTORE_BASE64 dan ANDROID_KEYSTORE_PASSWORD belum diisi"; exit 1
             fi
             printf '%s' "$KEY_B64" | tr -d ' \r\n' | base64 -d > "$KS"
-            PASS=$KEY_PASS
+            # Sandi yang disalin dari berkas teks sering membawa baris baru di ujungnya.
+            PASS=$(printf '%s' "$KEY_PASS" | tr -d '\r\n')
           fi
           echo "ANDROID_KEYSTORE_PATH=$KS" >> "$GITHUB_ENV"
           { echo "ANDROID_KEYSTORE_PASSWORD<<EOF_KUNCI"; echo "$PASS"; echo "EOF_KUNCI"; } >> "$GITHUB_ENV"
