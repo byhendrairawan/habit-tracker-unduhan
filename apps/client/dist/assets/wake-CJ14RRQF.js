@@ -1,0 +1,2 @@
+import{c as e}from"./index-DdwSlsc8.js";var t=e();function n(e){t.useEffect(()=>{if(!e||typeof navigator>`u`||!(`wakeLock`in navigator))return;let t=null,n=!0,r=()=>navigator.wakeLock.request(`screen`).then(e=>n?t=e:void e.release()).catch(()=>void 0);r();let i=()=>document.visibilityState===`visible`&&void r();return document.addEventListener(`visibilitychange`,i),()=>{n=!1,document.removeEventListener(`visibilitychange`,i),t?.release().catch(()=>void 0)}},[e])}export{n as t};
+//# sourceMappingURL=wake-CJ14RRQF.js.map

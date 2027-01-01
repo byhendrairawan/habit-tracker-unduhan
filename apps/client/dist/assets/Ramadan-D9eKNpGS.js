@@ -1,0 +1,1 @@
+export{_ as RamadanDialog}from"./App-FFuFKm0w.js";
